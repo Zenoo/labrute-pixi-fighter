@@ -61,7 +61,7 @@ function convertPlacement(placement, frame) {
 }
 
 function generate() {
-  if (!fs.existsSync(jar)) throw new Error('Run npm run setup:swf first, or set FFDEC_JAR');
+  if (!fs.existsSync(jar)) throw new Error('Run pnpm run setup:swf first, or set FFDEC_JAR');
 
   const input = fs.readFileSync(source);
   const swf = readSwf(input);

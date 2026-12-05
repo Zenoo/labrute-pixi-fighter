@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execSync } = require('node:child_process');
 const ts = require('typescript');
 const buildBrowser = require('./buildBrowser.cjs');
 
@@ -102,9 +102,11 @@ test('browser ESM bundle never resolves CommonJS Pixi through the package', asyn
 });
 
 test('npm pack publishes exactly one large dataset and all entry points', () => {
-  const npm = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-  const [pack] = JSON.parse(execFileSync(process.execPath,
-    [npm, '--cache', path.join(root, '.npm-cache'), 'pack', '--dry-run', '--json'], { cwd: root, encoding: 'utf8' }));
+  const [pack] = JSON.parse(execSync('npm pack --dry-run --json', {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, npm_config_cache: path.join(root, '.npm-cache') },
+  }));
   const files = pack.files.map((file) => file.path);
   for (const name of ['Symbols.js', 'Symbols.mjs', 'symbol-data.cjs', 'Symbols.d.ts', 'Symbols.d.cts', 'Symbols.d.mts']) {
     assert.ok(files.includes(`dist/${name}`));

@@ -114,9 +114,9 @@ remain available to subclasses and callers.
 it is not required by the published renderer or the comparison playground.
 
 ```sh
-npm run setup:swf
-npm run export:swf
-npm run build
+pnpm run setup:swf
+pnpm run export:swf
+pnpm run build
 ```
 
 Setup downloads FFDec 26.4.0 into the ignored `.tools` directory and checks its
@@ -183,7 +183,7 @@ five source frames are retained for manual inspection instead of being deleted.
 
 ### Compare SWF and Pixi frames
 
-Run `npm test` and open http://localhost:3000. The **Compare with the source SWF**
+Run `pnpm test` and open http://localhost:3000. The **Compare with the source SWF**
 panel renders the selected pose through the locally installed Ruffle runtime and
 shows the Pixi capture beside a pixel-difference image. No external CDN is used.
 Both captures use a 640 × 480 stage, the same model origin, facing, appearance,
@@ -207,22 +207,26 @@ Ruffle, browser SVG rasterization, and Pixi can antialias edges differently; Fla
 blur/glow filters are approximated in Pixi. The tool reports these differences and
 does not claim pixel-perfect equivalence.
 
-`npm run build` regenerates the published JavaScript and declarations.
+Use Node.js 24 and the pnpm version pinned in `package.json`. If pnpm is missing,
+enable it with `corepack enable pnpm`. Install the locked dependencies with
+`pnpm install --frozen-lockfile`.
+
+`pnpm run build` regenerates the published JavaScript and declarations.
 Rollup builds the data module separately and marks it external in both renderer
 builds, preventing two embedded copies. Named symbol exports are generated from
 `src/symbols/index.ts`; add new exports there rather than editing build output.
 Pixi remains an external peer dependency and is installed as a development
 dependency for local checks.
 
-After building, `npm run test:unit` runs the existing behavior suite against both
+After building, `pnpm run test:unit` runs the existing behavior suite against both
 formats with real Pixi scene objects and filters, substituting SVG rasterization
 and GPU probing in Node. It also checks public export parity, object identity,
 consumer Pixi classes/cache, TypeScript NodeNext entry resolution, the packed
 file list, and a browser bundle's module graph. The browser bundle must contain
-only Pixi's ESM implementation. `npm run test:packaging` runs just the packaging
+only Pixi's ESM implementation. `pnpm run test:packaging` runs just the packaging
 checks. `npm pack --dry-run` inspects the publishable artifact without publishing.
 
-`npm run test:browser` additionally launches an installed Chromium browser
+`pnpm run test:browser` additionally launches an installed Chromium browser
 (or the executable in `BROWSER_BIN`) using headless WebGL with SwiftShader. It
 constructs and renders male, female, dog, and bear fighters with real SVG assets,
 checks colored output pixels, shadow texture generation, consumer Pixi identity,
@@ -231,7 +235,7 @@ and texture/cache reuse. Temporary bundle and result files live under the ignore
 animation frames in the playground. Restricted environments that cannot start
 Chromium's sandbox can explicitly set `BROWSER_NO_SANDBOX=1` for this local test.
 
-Run `npm install` after pulling dependency changes, then `npm test` and open
+Run `pnpm install --frozen-lockfile` after pulling dependency changes, then `pnpm test` and open
 http://localhost:3000. The playground uses the exported renderer and refreshes
 automatically when you change the model, facing, scale, body parts, or colors.
 Animation and equipment selectors, playback speed, pause/restart buttons, and a
@@ -251,20 +255,20 @@ model/body/scale changes recreate it.
 
 ### Performance checks
 
-`npm run benchmark -- current` measures symbol import/heap size, raw/gzip/Brotli
+`pnpm run benchmark current` measures symbol import/heap size, raw/gzip/Brotli
 data size, cold and warm construction, steady pose updates for every model, and
 real WebGL rendering with one and eight fighters. Reports live under
 `.packaging-test/performance/current`. To compare another built version, pass a
 directory containing its `Symbols.js`, `Symbols.mjs`, and `symbol-data.cjs`:
 
 ```sh
-npm run benchmark -- baseline path/to/baseline/dist
+pnpm run benchmark baseline path/to/baseline/dist
 ```
 
 The CPU test separates scene traversal from SVG decoding and GPU work. The browser
 test uses the same Chromium/SwiftShader settings as the rendering checks and waits
 for GPU completion. Timings are local measurements, not universal FPS guarantees;
-run comparisons sequentially on the same machine. Run `npm run test:comparison`
+run comparisons sequentially on the same machine. Run `pnpm run test:comparison`
 after optimization to check source fidelity as well as speed.
 
 The renderer compiles shared frame plans once, instead of rebuilding name maps or
@@ -281,5 +285,5 @@ that recoloring releases obsolete GPU textures.
 `.github/workflows/release-please.yml` publishes to npm when release-please creates
 a release on `main`. It uses GitHub Actions OIDC trusted publishing, without an
 `NPM_TOKEN` secret. Node 24 supplies a compatible npm CLI (11.5.1 or later), and
-`id-token: write` lets npm authenticate the workflow. `npm run deploy` invokes
+`id-token: write` lets npm authenticate the workflow. `pnpm run deploy` invokes
 `npm publish`; its `prepublishOnly` hook builds the package and runs the tests.

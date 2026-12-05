@@ -122,7 +122,7 @@ export class FrameComparison {
       }
 
       if (!this.provenance!.matchesGenerated) {
-        throw new Error('The source SWF changed. Run npm run export:swf and restart the playground.');
+        throw new Error('The source SWF changed. Run pnpm run export:swf and restart the playground.');
       }
 
       await this.loadRuffle();

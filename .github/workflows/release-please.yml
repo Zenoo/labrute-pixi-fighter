@@ -3,8 +3,12 @@ on:
     branches:
       - main
 
+concurrency:
+  group: release-please-main
+
 permissions:
   contents: write
+  issues: write
   pull-requests: write
   id-token: write # npm trusted publishing (OIDC)
 
@@ -13,24 +17,23 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: google-github-actions/release-please-action@v3
+      - uses: googleapis/release-please-action@v5
         id: release
-        with:
-          release-type: node
-          package-name: labrute-pixi-fighter
-      # The logic below handles the npm publication:
       - uses: actions/checkout@v4
-        # these if statements ensure that a publication only occurs when
-        # a new release is created:
         if: ${{ steps.release.outputs.release_created }}
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           registry-url: 'https://registry.npmjs.org/'
           package-manager-cache: false
         if: ${{ steps.release.outputs.release_created }}
-      - run: npm ci
+      - uses: pnpm/action-setup@v6
+        if: ${{ steps.release.outputs.release_created }}
+      - run: pnpm install --frozen-lockfile
         if: ${{ steps.release.outputs.release_created }}
       # npm uses GitHub's OIDC identity; prepublishOnly builds and tests first.
-      - run: npm run deploy
+      - run: pnpm run deploy
         if: ${{ steps.release.outputs.release_created }}
