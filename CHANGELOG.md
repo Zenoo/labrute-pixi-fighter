@@ -1,6 +1,19 @@
 # Changelog
 
 
+## [1.0.21](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.20...v1.0.21) (2026-12-05)
+
+
+### Bug Fixes
+
+* Migrate to pnpm + Fix vuln deps ([f49e571](https://github.com/Zenoo/labrute-pixi-fighter/commit/f49e571529b985cda97ddd8d5644c449982a1b62))
+* Missing release-please config ([a1f296a](https://github.com/Zenoo/labrute-pixi-fighter/commit/a1f296a7f2cdf97cb1b200bce6e2fc73ce20e2b7))
+
+
+### Build System
+
+* **deps-dev:** Bump terser from 5.31.6 to 5.51.4 ([#94](https://github.com/Zenoo/labrute-pixi-fighter/issues/94)) ([6d36ebe](https://github.com/Zenoo/labrute-pixi-fighter/commit/6d36ebe6b57918c27de9b5e2ca59656feeb5950d))
+
 ## [1.0.20](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.19...v1.0.20) (2026-11-10)
 
 
