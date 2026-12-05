@@ -1,6 +1,6 @@
 {
   "name": "labrute-pixi-fighter",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "packageManager": "pnpm@10.34.9",
   "description": "PixiJS fighter animations and SWF symbol data for LaBrute.",
   "main": "dist/Symbols.js",
