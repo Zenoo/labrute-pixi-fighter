@@ -1,6 +1,20 @@
 # Changelog
 
 
+## [1.0.22](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.21...v1.0.22) (2026-12-10)
+
+
+### Bug Fixes
+
+* Update TS version ([aaf0d6d](https://github.com/Zenoo/labrute-pixi-fighter/commit/aaf0d6d921ce3f977df383b41603241fa50a5150))
+
+
+### Build System
+
+* **deps-dev:** Bump html-webpack-plugin from 5.5.4 to 5.6.8 ([#98](https://github.com/Zenoo/labrute-pixi-fighter/issues/98)) ([9ad7234](https://github.com/Zenoo/labrute-pixi-fighter/commit/9ad7234a3f4f338fec85cb130ec4540b09ec5055))
+* **deps-dev:** Bump pixi.js from 8.22.0 to 8.23.0 ([#99](https://github.com/Zenoo/labrute-pixi-fighter/issues/99)) ([81776a9](https://github.com/Zenoo/labrute-pixi-fighter/commit/81776a9d5282a1c2d312ba7ecacfb92512f89bab))
+* **deps-dev:** Bump rollup from 4.59.0 to 4.70.0 ([#101](https://github.com/Zenoo/labrute-pixi-fighter/issues/101)) ([8978a0a](https://github.com/Zenoo/labrute-pixi-fighter/commit/8978a0aa828e39875485aa8309e495e6328a0a06))
+
 ## [1.0.21](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.20...v1.0.21) (2026-12-05)
 
 
