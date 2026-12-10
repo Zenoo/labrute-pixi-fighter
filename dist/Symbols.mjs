@@ -735,7 +735,7 @@ class FighterHolder {
         _FighterHolder_loadSvgs.set(this, async (svgsToLoad) => {
             const loadingSvgs = [];
             const getTexture = ({ svg, renderScale, minimumPixels }, cacheKey) => {
-                const cached = __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgTextureCache).get(cacheKey);
+                const cached = __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgTextureCache).get(cacheKey);
                 if (cached) {
                     return cached;
                 }
@@ -756,7 +756,7 @@ class FighterHolder {
                         return null;
                     }
                 });
-                __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgTextureCache).set(cacheKey, loadPromise);
+                __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgTextureCache).set(cacheKey, loadPromise);
                 return loadPromise;
             };
             for (const svgToLoad of svgsToLoad) {
@@ -1120,7 +1120,7 @@ class FighterHolder {
         const svgLoadKey = JSON.stringify([
             __classPrivateFieldGet(this, _FighterHolder_animationType, "f"), __classPrivateFieldGet(this, _FighterHolder_parts, "f"), __classPrivateFieldGet(this, _FighterHolder_scale, "f"), app.renderer.resolution ?? 1,
         ]);
-        const cachedSvgLoadEntries = __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).get(svgLoadKey);
+        const cachedSvgLoadEntries = __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).get(svgLoadKey);
         __classPrivateFieldSet(this, _FighterHolder_animationSymbol, ANIMATIONS[__classPrivateFieldGet(this, _FighterHolder_animationType, "f")][this.animation], "f");
         __classPrivateFieldSet(this, _FighterHolder_frameCount, __classPrivateFieldGet(this, _FighterHolder_animationSymbol, "f")?.loopEnd !== undefined
             ? __classPrivateFieldGet(this, _FighterHolder_animationSymbol, "f").loopEnd + 1
@@ -1143,12 +1143,12 @@ class FighterHolder {
         // Load SVG textures
         const svgLoadEntries = cachedSvgLoadEntries ?? [...svgsToLoadByName.values()];
         // Refresh insertion order to retain the 32 most recently used models.
-        __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).delete(svgLoadKey);
-        __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).set(svgLoadKey, svgLoadEntries);
-        if (__classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).size > 32) {
-            const oldestKey = __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).keys().next().value;
+        __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).delete(svgLoadKey);
+        __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).set(svgLoadKey, svgLoadEntries);
+        if (__classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).size > 32) {
+            const oldestKey = __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).keys().next().value;
             if (oldestKey !== undefined)
-                __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedSvgLoadEntries).delete(oldestKey);
+                __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).delete(oldestKey);
         }
         this.ready = __classPrivateFieldGet(this, _FighterHolder_loadSvgs, "f").call(this, svgLoadEntries).then(() => {
             if (__classPrivateFieldGet(this, _FighterHolder_isDestroyed, "f") || this.container.destroyed) {
@@ -1377,10 +1377,10 @@ _a = FighterHolder, _FighterHolder_animationType = new WeakMap(), _FighterHolder
     const cached = variants?.get(color);
     if (cached)
         return cached.texture;
-    let shared = __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedColoredTextures).get(__classPrivateFieldGet(this, _FighterHolder_renderer, "f"));
+    let shared = __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedColoredTextures).get(__classPrivateFieldGet(this, _FighterHolder_renderer, "f"));
     if (!shared) {
         shared = new Map();
-        __classPrivateFieldGet(FighterHolder, _a, "f", _FighterHolder_sharedColoredTextures).set(__classPrivateFieldGet(this, _FighterHolder_renderer, "f"), shared);
+        __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedColoredTextures).set(__classPrivateFieldGet(this, _FighterHolder_renderer, "f"), shared);
     }
     // Distinct stroke minima can share a resolution bucket but not colored pixels.
     const key = `${svg.name}|${base.uid}|${color}`;
