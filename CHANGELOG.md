@@ -1,6 +1,14 @@
 # Changelog
 
 
+## [1.0.23](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.22...v1.0.23) (2026-12-17)
+
+
+### Bug Fixes
+
+* Vulns ([9349e98](https://github.com/Zenoo/labrute-pixi-fighter/commit/9349e98623da1fdc36a701add70dd4d05ad54fcf))
+* Vulns ([2591544](https://github.com/Zenoo/labrute-pixi-fighter/commit/25915445fea841338b89fefcb746b2915d1ca3b6))
+
 ## [1.0.22](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.21...v1.0.22) (2026-12-10)
 
 
