@@ -48,8 +48,8 @@ importers:
         specifier: ^10.16.0
         version: 10.16.0
       globals:
-        specifier: ^16.5.0
-        version: 16.5.0
+        specifier: ^17.15.0
+        version: 17.15.0
       pixi.js:
         specifier: ^8.19.0
         version: 8.23.0
@@ -1724,8 +1724,8 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  globals@16.5.0:
-    resolution: {integrity: sha512-c/c15i26VrJ4IRt5Z89DnIzCGDn9EcebibhAOjw5ibqEHsE1wLUgkPn9RDmNcUKyU87GeaL633nyJ+pplFR2ZQ==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   gopd@1.2.0:
@@ -4517,7 +4517,7 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  globals@16.5.0: {}
+  globals@17.15.0: {}
 
   gopd@1.2.0: {}
 
