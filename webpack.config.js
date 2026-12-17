@@ -1,13 +1,10 @@
 /* eslint-disable prefer-named-capture-group */
 const path = require('path');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
+const CopyPlugin = require('copy-webpack-plugin');
 
 module.exports = (env, argv) => {
   const dev = argv.mode === 'development';
 
-  const plugins = [
-    new HtmlWebpackPlugin({ template: './test/index.html' })
-  ];
 
   return {
     entry: './test/index.ts',
@@ -44,6 +41,8 @@ module.exports = (env, argv) => {
       hot: false,
       liveReload: true,
     },
-    plugins
+    plugins: [
+      new CopyPlugin({ patterns: [{ from: 'test/index.html', to: 'index.html' }] }),
+    ],
   };
 };
