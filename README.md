@@ -66,6 +66,7 @@ const holder = new FighterHolder(app, {
   model: fighter.gender ?? 'male',
   team: fighter.team,
   shield: fighter.shield,
+  santaHat: fighter.santaHat,
   parts: readBodyString(fighter.body),
   colors: readColorString(fighter.gender ?? 'male', fighter.colors),
   width: 50,
@@ -100,9 +101,18 @@ Keep the speed ref to change playback speed without recreating the holder.
 `renderPlaybackFrame(snapshot)` preserve the production replay API; equipment
 is maintained separately through `weapon` and `shield`.
 
+Set `santaHat: true` at construction for any fighter, including dogs, panthers
+and bears. It defaults to off.
+
 Set `idleAnimation` to `monk` when appropriate, or override `setAnimation` in a
 subclass to derive it from current skills. Supply Pixi `filters` for boss/pet
 styling, and `colorOffset: { r, g, b }` to replace timeline color offsets.
+
+For dogs, panthers (dog model) and bears, pass `furColor: '#32afe0'` in the
+appearance at construction. This optional `#rrggbb` color replaces only the coat. It takes precedence over `colorOffset`
+on fur. Nets, hats and attack effects keep their own colors. Omit `furColor`
+to keep the original shading and colors. The playground offers **Fur color**
+and **Restore fur** when a pet is selected.
 Renderer internals stay private; the existing public controls and containers
 remain available to subclasses and callers.
 

@@ -323,7 +323,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    #appearance-controls[hidden] {
+    #appearance-controls[hidden],
+    #fur-controls[hidden] {
       display: none;
     }
 
@@ -401,6 +402,11 @@
           <label class="wide">Animation<select id="animation"></select></label>
           <label class="wide">Weapon<select id="weapon"></select></label>
           <label class="check wide"><input id="shield" type="checkbox" /> Show shield</label>
+          <label class="check wide"><input id="santa-hat" type="checkbox" /> Show Santa hat</label>
+        </div>
+        <div class="fields" id="fur-controls" hidden>
+          <label>Fur color<input id="fur-color" type="color" /></label>
+          <button type="button" id="reset-fur">Restore fur</button>
         </div>
       </section>
       <div id="appearance-controls">
@@ -513,8 +519,7 @@
         <div id="comparison-report" class="section" hidden></div>
       </section>
       <p class="footnote">
-        Body and color controls apply to brutes. Equipment is available in supported brute
-        animations.
+        Pet fur color leaves hats, nets and attack effects unchanged.
       </p>
     </div>
   </main>

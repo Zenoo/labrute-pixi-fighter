@@ -126,6 +126,25 @@ function createFlashGlowFilter(source, scale) {
     return filter;
 }
 
+/** Recolor a single pet body texture while retaining its painted shadows. */
+function createFurFilter(color, bear) {
+    const filter = new ColorMatrixFilter();
+    const value = parseInt(color.slice(1), 16);
+    const matrix = filter.matrix;
+    for (let row = 0; row < 3; row++) {
+        const channel = (value >> (16 - row * 8)) & 255;
+        // Bear fur is brown (#764701). Map its red-blue difference to the
+        // selected channel, preserving neutral black claws and white eye details.
+        // The dog's green channel already encodes the shading from white to dark.
+        const weight = bear ? (channel - 1) / (118 - 1) : 0;
+        matrix[row * 5] = weight;
+        matrix[row * 5 + 1] = bear ? 0 : channel / 255;
+        matrix[row * 5 + 2] = bear ? 1 - weight : 0;
+    }
+    filter.matrix = matrix;
+    filter.resolution = 'inherit';
+    return filter;
+}
 /** Flash uses additive RGB offsets, including for its named color slots. */
 function createPlacementFilters(placement, color, scale = 1) {
     const filters = [];
@@ -192,11 +211,47 @@ function prepareSvg(svg, resolution, minimumPixels) {
     return url + `%3C!--${resolution}--%3E`;
 }
 
+const sources = new WeakMap();
+/** Compatibility access for consumers of raw SVGs; fighter loading never decodes them. */
+function readSvgSource(template) {
+    let source = sources.get(template);
+    if (source === undefined) {
+        source = decodeURIComponent(template.source);
+        sources.set(template, source);
+    }
+    return source;
+}
+
+// Generated from labrute-pixi-static-portrait/src/santaHat.ts.
+// Hat-local coordinates, with the origin 30 units below the SVG top edge.
+const santaHat = {
+    type: 'svg',
+    name: 'santaHat',
+    offset: { x: 0, y: 30 },
+    raster: { "source": "%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22104%22%20height%3D%2290%22%20viewBox%3D%220%20-30%20104%2090%22%3E%0A%20%20%3Cpath%20fill%3D%22%23592239%22%20opacity%3D%22.29%22%20d%3D%22M12%2041%20Q32%2027%2075%2046%20L73%2054%20Q67%2057%2059%2051%20L60%2054%20Q49%2048%2039%2047%20L42%2049%20Q26%2043%2012%2049Z%22%2F%3E%0A%20%20%3Cg%20stroke%3D%22%2371332d%22%20stroke-linejoin%3D%22round%22%3E%0A%20%20%20%20%3Cpath%20stroke-width%3D%220.75%22%20fill%3D%22%23d72a32%22%20d%3D%22M9%2035%20Q12%2011%2030%20-5%20Q45%20-20%2065%20-21%20Q82%20-22%2088%20-6%20Q94%208%2091%2028%20L80%2030%20Q80%2020%2072%2014%20L76%2043Z%22%2F%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%239e1931%22%20stroke%3D%22none%22%20d%3D%22M20%2024%20Q43%2021%2055%205%20L50%2016%20Q68%208%2072%20-8%20Q71%201%2077%205%20L73%204%20Q87%2011%2089%2025%20L81%2028%20Q80%2019%2071%2012%20L75%2041Z%22%2F%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff6347%22%20stroke%3D%22none%22%20d%3D%22M14%2020%20Q24%20-8%2057%20-17%20Q44%20-12%2032%202%20L35%20-5%20Q22%207%2014%2020Z%22%2F%3E%0A%20%20%20%20%3Cpath%20stroke-width%3D%220.75%22%20fill%3D%22%23fff5da%22%20d%3D%22M7%2039%20Q5%2033%2011%2029%20Q12%2023%2019%2023%20Q23%2018%2032%2020%20Q40%2017%2048%2022%20Q58%2021%2063%2028%20Q73%2029%2075%2037%20Q81%2042%2077%2049%20Q77%2055%2070%2054%20Q64%2054%2060%2049%20Q52%2050%2047%2045%20Q39%2046%2034%2042%20Q26%2044%2022%2042%20Q17%2046%2013%2045%20Q6%2050%207%2039Z%22%2F%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23d2aca0%22%20stroke%3D%22none%22%20d%3D%22M8%2043%20Q13%2043%2017%2038%20L16%2042%20Q23%2038%2029%2038%20L26%2040%20Q38%2036%2045%2039%20L41%2035%20Q55%2042%2061%2039%20L58%2042%20Q72%2043%2072%2033%20Q75%2037%2074%2039%20Q80%2042%2076%2048%20Q76%2054%2070%2053%20Q64%2053%2060%2048%20Q52%2049%2047%2044%20Q39%2045%2034%2041%20Q26%2043%2022%2041%20Q17%2045%2013%2044%20Q8%2048%208%2043%22%2F%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23fffef0%22%20stroke%3D%22none%22%20d%3D%22M10%2036%20Q13%2025%2022%2025%20Q29%2019%2041%2022%20Q29%2023%2024%2030%20L25%2026%20Q16%2028%2010%2036%22%2F%3E%0A%20%20%20%20%3Cpath%20stroke-width%3D%220.75%22%20fill%3D%22%23fff5da%22%20d%3D%22M77%2023%20Q76%2018%2082%2018%20Q86%2013%2091%2017%20Q99%2016%2098%2023%20Q104%2028%2099%2032%20Q100%2039%2093%2039%20Q87%2044%2083%2039%20Q76%2040%2077%2034%20Q71%2029%2077%2023Z%22%2F%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23d2aca0%22%20stroke%3D%22none%22%20d%3D%22M76%2030%20Q83%2035%2086%2028%20L86%2033%20Q95%2031%2097%2021%20Q97%2024%20100%2026%20Q102%2030%2098%2032%20Q99%2038%2092%2038%20Q87%2043%2083%2038%20Q77%2039%2078%2033Z%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E", "parts": [[0, 465], 0.75, [469, 1108], 0.75, [1112, 2074], [1059, 1108], 0.75, [1112, 1143], [2158, 2347], [1452, 1530], [2425, 2644]] },
+    get svg() { return readSvgSource(this.raster); },
+};
+/** Clip spikes under the brim, leaving room behind it for a ponytail.
+ * Supply bounds in the same unscaled coordinates as the hat, before mirroring.
+ */
+const santaHatMask = (bounds, gender) => {
+    const left = bounds.minX - 16;
+    const right = bounds.maxX + 16;
+    const bottom = bounds.maxY + 16;
+    const back = gender === 'female' ? bounds.minY - 16 : 43;
+    return [left, 68, 10, 38, 40, 30, 72, 40, 85, back, right, back, right, bottom, left, bottom];
+};
+
 const definitions = new WeakMap();
 const plans = new WeakMap();
 const singleSvgs = new WeakMap();
 const emptyFrame = [];
 const emptyDefinitions = new Map();
+// Body placements only. In particular, dog claw effects also have color transforms.
+const furParts = new Set([
+    'Symbol883', 'Symbol885', 'Symbol887', 'Symbol889', 'Symbol891', 'Symbol893', 'Symbol909',
+    'Symbol920', 'Symbol922', 'Symbol924', 'Symbol926', 'Symbol928', 'Symbol930', 'Symbol932', 'Symbol934',
+]);
 /** Definitions and frame plans are shared across fighters; generated data is immutable. */
 function getDefinitions(parts) {
     if (!parts)
@@ -255,6 +310,7 @@ function getFramePlan(symbol, frame) {
                 ? JSON.stringify([part.colorTransform, part.filters]) : undefined,
             coloredSvg: part.colorIdx && !part.filters && definition.type === 'symbol'
                 ? singleSvg(definition) : undefined,
+            furSvg: furParts.has(part.name) && definition.type === 'symbol' ? singleSvg(definition) : undefined,
             mask: maskName ? { name: maskName, transform: maskPlacement.transform } : undefined,
         });
     }
@@ -262,7 +318,7 @@ function getFramePlan(symbol, frame) {
     return plan;
 }
 
-var _FighterHolder_instances, _a, _FighterHolder_sharedSvgTextureCache, _FighterHolder_sharedSvgLoadEntries, _FighterHolder_sharedColoredTextures, _FighterHolder_animationType, _FighterHolder_colors, _FighterHolder_parts, _FighterHolder_colorOffset, _FighterHolder_renderContainer, _FighterHolder_animationSymbol, _FighterHolder_isAirborn, _FighterHolder_scale, _FighterHolder_playing, _FighterHolder_frame, _FighterHolder_displayedFrame, _FighterHolder_displayedWeapon, _FighterHolder_displayedShield, _FighterHolder_previousFrame, _FighterHolder_timer, _FighterHolder_baseAnimationSpeed, _FighterHolder_svgTexturesByLabel, _FighterHolder_svgDataByLabel, _FighterHolder_svgsByLabel, _FighterHolder_maskSvgsByLabel, _FighterHolder_containerPoolByParent, _FighterHolder_allPooledContainers, _FighterHolder_frameCount, _FighterHolder_usedSvgs, _FighterHolder_usedMaskSvgs, _FighterHolder_placementFilters, _FighterHolder_renderer, _FighterHolder_coloredTextures, _FighterHolder_placementMatrix, _FighterHolder_tickerHandler, _FighterHolder_appTicker, _FighterHolder_isDestroyed, _FighterHolder_triggerEvents, _FighterHolder_collectSvgsToLoad, _FighterHolder_loadSvgs, _FighterHolder_prepareFrameRender, _FighterHolder_acquireContainer, _FighterHolder_acquireSvgSprite, _FighterHolder_acquireMaskSvgSprite, _FighterHolder_selectPartFrame, _FighterHolder_applyPlacementFilters, _FighterHolder_getColoredTexture, _FighterHolder_releaseColoredTexture, _FighterHolder_displayFrame;
+var _FighterHolder_instances, _a, _FighterHolder_sharedSvgTextureCache, _FighterHolder_sharedSvgLoadEntries, _FighterHolder_sharedColoredTextures, _FighterHolder_animationType, _FighterHolder_colors, _FighterHolder_parts, _FighterHolder_colorOffset, _FighterHolder_furColor, _FighterHolder_renderContainer, _FighterHolder_animationSymbol, _FighterHolder_isAirborn, _FighterHolder_scale, _FighterHolder_playing, _FighterHolder_frame, _FighterHolder_displayedFrame, _FighterHolder_displayedWeapon, _FighterHolder_displayedShield, _FighterHolder_previousFrame, _FighterHolder_timer, _FighterHolder_baseAnimationSpeed, _FighterHolder_svgTexturesByLabel, _FighterHolder_svgDataByLabel, _FighterHolder_svgsByLabel, _FighterHolder_maskSvgsByLabel, _FighterHolder_containerPoolByParent, _FighterHolder_allPooledContainers, _FighterHolder_frameCount, _FighterHolder_usedSvgs, _FighterHolder_usedMaskSvgs, _FighterHolder_furLayers, _FighterHolder_placementFilters, _FighterHolder_renderer, _FighterHolder_coloredTextures, _FighterHolder_placementMatrix, _FighterHolder_tickerHandler, _FighterHolder_appTicker, _FighterHolder_isDestroyed, _FighterHolder_triggerEvents, _FighterHolder_collectSvgsToLoad, _FighterHolder_loadSvgs, _FighterHolder_prepareFrameRender, _FighterHolder_dressPetHead, _FighterHolder_dressHead, _FighterHolder_acquireContainer, _FighterHolder_acquireSvgSprite, _FighterHolder_acquireMaskSvgSprite, _FighterHolder_selectPartFrame, _FighterHolder_applyPlacementFilters, _FighterHolder_getColoredTexture, _FighterHolder_releaseColoredTexture, _FighterHolder_displayFrame;
 const ANIMATIONS = {
     male: {
         idle: Symbol475,
@@ -583,6 +639,12 @@ const WEAPON_FRAMES = [
     'racquet',
 ];
 const SCALE = 1;
+// Brim center and signed scales in each pet head's local coordinates.
+const PET_HATS = new Map([
+    ['Symbol893', { x: 0, y: -5, sx: 0.145, sy: 0.145 }],
+    ['Symbol909', { x: 0, y: 4, sx: 0.145, sy: -0.145 }], // Fallen dog
+    ['Symbol934', { x: 1, y: -7, sx: -0.3, sy: 0.30 }], // Bear faces right
+]);
 const matrixFromObject = (obj, scale = 1) => new Matrix(obj?.a ?? 1, obj?.b ?? 0, obj?.c ?? 0, obj?.d ?? 1, (obj?.tx ?? 0) * scale, (obj?.ty ?? 0) * scale);
 const multiplyMatrices = (left, right) => new Matrix(left.a * right.a + left.c * right.b, left.b * right.a + left.d * right.b, left.a * right.c + left.c * right.d, left.b * right.c + left.d * right.d, left.a * right.tx + left.c * right.ty + left.tx, left.b * right.tx + left.d * right.ty + left.ty);
 // Largest stretch of a transform, including rotation, skew and reflection.
@@ -599,6 +661,7 @@ class FighterHolder {
         _FighterHolder_colors.set(this, void 0);
         _FighterHolder_parts.set(this, void 0);
         _FighterHolder_colorOffset.set(this, void 0);
+        _FighterHolder_furColor.set(this, void 0);
         // Those can change mid-fight
         this.animation = 'arrive';
         this.seekPose = {
@@ -632,6 +695,7 @@ class FighterHolder {
         _FighterHolder_frameCount.set(this, 0);
         _FighterHolder_usedSvgs.set(this, {});
         _FighterHolder_usedMaskSvgs.set(this, {});
+        _FighterHolder_furLayers.set(this, void 0);
         _FighterHolder_placementFilters.set(this, new WeakMap());
         _FighterHolder_renderer.set(this, void 0);
         _FighterHolder_coloredTextures.set(this, new Map());
@@ -817,9 +881,17 @@ class FighterHolder {
                 container.visible = false;
                 containers.push(container);
                 __classPrivateFieldGet(this, _FighterHolder_allPooledContainers, "f").push(container);
-            }
-            if (container.parent !== parent) {
-                parent.addChild(container);
+                // Pools are scoped to a parent, so placement and decoration happen once.
+                const hat = __classPrivateFieldGet(this, _FighterHolder_svgTexturesByLabel, "f").get(santaHat.name);
+                if (hat && (label === 'Symbol410' || label === 'Symbol806')) {
+                    __classPrivateFieldGet(this, _FighterHolder_instances, "m", _FighterHolder_dressHead).call(this, parent, hat, label === 'Symbol410' ? 'male' : 'female').addChild(container);
+                }
+                else {
+                    (__classPrivateFieldGet(this, _FighterHolder_furLayers, "f")?.get(parent) ?? parent).addChild(container);
+                    if (hat && (__classPrivateFieldGet(this, _FighterHolder_animationType, "f") === 'dog' || __classPrivateFieldGet(this, _FighterHolder_animationType, "f") === 'bear')) {
+                        __classPrivateFieldGet(this, _FighterHolder_instances, "m", _FighterHolder_dressPetHead).call(this, container, hat);
+                    }
+                }
             }
             return container;
         });
@@ -931,7 +1003,10 @@ class FighterHolder {
                 // Color selectors, color transforms, and effects belong to the placement,
                 // so two instances of one definition can have different appearances.
                 let nextTexture = coloredTexture;
-                if (planned.coloredSvg) {
+                if (planned.furSvg && __classPrivateFieldGet(this, _FighterHolder_furColor, "f")) {
+                    nextTexture = __classPrivateFieldGet(this, _FighterHolder_instances, "m", _FighterHolder_getColoredTexture).call(this, planned.furSvg, __classPrivateFieldGet(this, _FighterHolder_furColor, "f"), true);
+                }
+                else if (planned.coloredSvg) {
                     const color = __classPrivateFieldGet(this, _FighterHolder_colors, "f")[part.colorIdx.slice(1)];
                     if (!color)
                         throw new Error(`Color ${part.colorIdx} not found`);
@@ -940,7 +1015,7 @@ class FighterHolder {
                         child.filters = null;
                 }
                 else if (part.colorTransform || part.colorIdx || part.filters) {
-                    __classPrivateFieldGet(this, _FighterHolder_instances, "m", _FighterHolder_applyPlacementFilters).call(this, child, planned);
+                    __classPrivateFieldGet(this, _FighterHolder_instances, "m", _FighterHolder_applyPlacementFilters).call(this, __classPrivateFieldGet(this, _FighterHolder_furLayers, "f")?.get(child) ?? child, planned);
                 }
                 else if (child.filters?.length) {
                     child.filters = null;
@@ -1027,7 +1102,8 @@ class FighterHolder {
             }
             __classPrivateFieldGet(this, _FighterHolder_coloredTextures, "f").clear();
             for (const container of __classPrivateFieldGet(this, _FighterHolder_allPooledContainers, "f")) {
-                for (const filter of __classPrivateFieldGet(this, _FighterHolder_placementFilters, "f").get(container)?.filters ?? [])
+                const target = __classPrivateFieldGet(this, _FighterHolder_furLayers, "f")?.get(container) ?? container;
+                for (const filter of __classPrivateFieldGet(this, _FighterHolder_placementFilters, "f").get(target)?.filters ?? [])
                     filter.destroy();
             }
             // Destroy container and its children
@@ -1056,6 +1132,11 @@ class FighterHolder {
         __classPrivateFieldSet(this, _FighterHolder_colors, { ...fighter.colors }, "f");
         __classPrivateFieldSet(this, _FighterHolder_parts, { ...fighter.parts }, "f");
         __classPrivateFieldSet(this, _FighterHolder_colorOffset, fighter.colorOffset ? { ...fighter.colorOffset } : undefined, "f");
+        if (fighter.furColor !== undefined && (fighter.model === 'dog' || fighter.model === 'bear')) {
+            if (!/^#[0-9a-f]{6}$/i.test(fighter.furColor))
+                throw new Error('Expected furColor in #rrggbb format');
+            __classPrivateFieldSet(this, _FighterHolder_furColor, fighter.furColor.toLowerCase(), "f");
+        }
         this.speed = speed;
         // Apply custom scale
         __classPrivateFieldSet(this, _FighterHolder_scale, scale, "f");
@@ -1117,8 +1198,9 @@ class FighterHolder {
         // Add shadow Container to fightHolder
         this.container.addChild(this.shadow);
         const svgsToLoadByName = new Map();
+        const wearHat = !!fighter.santaHat;
         const svgLoadKey = JSON.stringify([
-            __classPrivateFieldGet(this, _FighterHolder_animationType, "f"), __classPrivateFieldGet(this, _FighterHolder_parts, "f"), __classPrivateFieldGet(this, _FighterHolder_scale, "f"), app.renderer.resolution ?? 1,
+            __classPrivateFieldGet(this, _FighterHolder_animationType, "f"), __classPrivateFieldGet(this, _FighterHolder_parts, "f"), __classPrivateFieldGet(this, _FighterHolder_scale, "f"), app.renderer.resolution ?? 1, wearHat,
         ]);
         const cachedSvgLoadEntries = __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).get(svgLoadKey);
         __classPrivateFieldSet(this, _FighterHolder_animationSymbol, ANIMATIONS[__classPrivateFieldGet(this, _FighterHolder_animationType, "f")][this.animation], "f");
@@ -1141,6 +1223,14 @@ class FighterHolder {
             filter.resolution = 'inherit';
         }
         // Load SVG textures
+        if (wearHat && !cachedSvgLoadEntries) {
+            const pixels = SCALE * __classPrivateFieldGet(this, _FighterHolder_scale, "f") * (app.renderer.resolution ?? 1);
+            // Peak animated scale is below 0.5 for both pets (1.55 × 0.145 and 1.30 × 0.30).
+            const density = fighter.model === 'dog' || fighter.model === 'bear' ? 0.5 : 1;
+            svgsToLoadByName.set(santaHat.name, {
+                svg: santaHat, renderScale: Math.max(1, Math.ceil(pixels * density)), minimumPixels: pixels,
+            });
+        }
         const svgLoadEntries = cachedSvgLoadEntries ?? [...svgsToLoadByName.values()];
         // Refresh insertion order to retain the 32 most recently used models.
         __classPrivateFieldGet(_a, _a, "f", _FighterHolder_sharedSvgLoadEntries).delete(svgLoadKey);
@@ -1255,6 +1345,8 @@ class FighterHolder {
     setColors(colors) {
         Object.assign(__classPrivateFieldGet(this, _FighterHolder_colors, "f"), colors);
         const retainedColors = new Set(Object.values(__classPrivateFieldGet(this, _FighterHolder_colors, "f")));
+        if (__classPrivateFieldGet(this, _FighterHolder_furColor, "f"))
+            retainedColors.add(__classPrivateFieldGet(this, _FighterHolder_furColor, "f"));
         for (const [svg, variants] of __classPrivateFieldGet(this, _FighterHolder_coloredTextures, "f")) {
             for (const [color, entry] of variants) {
                 if (!retainedColors.has(color)) {
@@ -1335,7 +1427,43 @@ class FighterHolder {
         this.pause();
     }
 }
-_a = FighterHolder, _FighterHolder_animationType = new WeakMap(), _FighterHolder_colors = new WeakMap(), _FighterHolder_parts = new WeakMap(), _FighterHolder_colorOffset = new WeakMap(), _FighterHolder_renderContainer = new WeakMap(), _FighterHolder_animationSymbol = new WeakMap(), _FighterHolder_isAirborn = new WeakMap(), _FighterHolder_scale = new WeakMap(), _FighterHolder_playing = new WeakMap(), _FighterHolder_frame = new WeakMap(), _FighterHolder_displayedFrame = new WeakMap(), _FighterHolder_displayedWeapon = new WeakMap(), _FighterHolder_displayedShield = new WeakMap(), _FighterHolder_previousFrame = new WeakMap(), _FighterHolder_timer = new WeakMap(), _FighterHolder_baseAnimationSpeed = new WeakMap(), _FighterHolder_svgTexturesByLabel = new WeakMap(), _FighterHolder_svgDataByLabel = new WeakMap(), _FighterHolder_svgsByLabel = new WeakMap(), _FighterHolder_maskSvgsByLabel = new WeakMap(), _FighterHolder_containerPoolByParent = new WeakMap(), _FighterHolder_allPooledContainers = new WeakMap(), _FighterHolder_frameCount = new WeakMap(), _FighterHolder_usedSvgs = new WeakMap(), _FighterHolder_usedMaskSvgs = new WeakMap(), _FighterHolder_placementFilters = new WeakMap(), _FighterHolder_renderer = new WeakMap(), _FighterHolder_coloredTextures = new WeakMap(), _FighterHolder_placementMatrix = new WeakMap(), _FighterHolder_tickerHandler = new WeakMap(), _FighterHolder_appTicker = new WeakMap(), _FighterHolder_isDestroyed = new WeakMap(), _FighterHolder_triggerEvents = new WeakMap(), _FighterHolder_collectSvgsToLoad = new WeakMap(), _FighterHolder_loadSvgs = new WeakMap(), _FighterHolder_prepareFrameRender = new WeakMap(), _FighterHolder_acquireContainer = new WeakMap(), _FighterHolder_acquireSvgSprite = new WeakMap(), _FighterHolder_acquireMaskSvgSprite = new WeakMap(), _FighterHolder_displayFrame = new WeakMap(), _FighterHolder_instances = new WeakSet(), _FighterHolder_selectPartFrame = function _FighterHolder_selectPartFrame(symbol, value) {
+_a = FighterHolder, _FighterHolder_animationType = new WeakMap(), _FighterHolder_colors = new WeakMap(), _FighterHolder_parts = new WeakMap(), _FighterHolder_colorOffset = new WeakMap(), _FighterHolder_furColor = new WeakMap(), _FighterHolder_renderContainer = new WeakMap(), _FighterHolder_animationSymbol = new WeakMap(), _FighterHolder_isAirborn = new WeakMap(), _FighterHolder_scale = new WeakMap(), _FighterHolder_playing = new WeakMap(), _FighterHolder_frame = new WeakMap(), _FighterHolder_displayedFrame = new WeakMap(), _FighterHolder_displayedWeapon = new WeakMap(), _FighterHolder_displayedShield = new WeakMap(), _FighterHolder_previousFrame = new WeakMap(), _FighterHolder_timer = new WeakMap(), _FighterHolder_baseAnimationSpeed = new WeakMap(), _FighterHolder_svgTexturesByLabel = new WeakMap(), _FighterHolder_svgDataByLabel = new WeakMap(), _FighterHolder_svgsByLabel = new WeakMap(), _FighterHolder_maskSvgsByLabel = new WeakMap(), _FighterHolder_containerPoolByParent = new WeakMap(), _FighterHolder_allPooledContainers = new WeakMap(), _FighterHolder_frameCount = new WeakMap(), _FighterHolder_usedSvgs = new WeakMap(), _FighterHolder_usedMaskSvgs = new WeakMap(), _FighterHolder_furLayers = new WeakMap(), _FighterHolder_placementFilters = new WeakMap(), _FighterHolder_renderer = new WeakMap(), _FighterHolder_coloredTextures = new WeakMap(), _FighterHolder_placementMatrix = new WeakMap(), _FighterHolder_tickerHandler = new WeakMap(), _FighterHolder_appTicker = new WeakMap(), _FighterHolder_isDestroyed = new WeakMap(), _FighterHolder_triggerEvents = new WeakMap(), _FighterHolder_collectSvgsToLoad = new WeakMap(), _FighterHolder_loadSvgs = new WeakMap(), _FighterHolder_prepareFrameRender = new WeakMap(), _FighterHolder_acquireContainer = new WeakMap(), _FighterHolder_acquireSvgSprite = new WeakMap(), _FighterHolder_acquireMaskSvgSprite = new WeakMap(), _FighterHolder_displayFrame = new WeakMap(), _FighterHolder_instances = new WeakSet(), _FighterHolder_dressPetHead = function _FighterHolder_dressPetHead(head, texture) {
+    const fit = PET_HATS.get(head.label);
+    if (!fit)
+        return;
+    const size = SCALE * __classPrivateFieldGet(this, _FighterHolder_scale, "f");
+    const hat = head.addChild(new Sprite(texture));
+    hat.label = santaHat.name;
+    hat.zIndex = 2;
+    hat.pivot.set(41 + santaHat.offset.x, 38 + santaHat.offset.y);
+    hat.scale.set(fit.sx * size, fit.sy * size);
+    hat.position.set(fit.x * size, fit.y * size);
+    if (__classPrivateFieldGet(this, _FighterHolder_animationType, "f") === 'dog' && !__classPrivateFieldGet(this, _FighterHolder_furColor, "f")) {
+        // Keep dog and panther color transforms off the red and white artwork.
+        __classPrivateFieldSet(this, _FighterHolder_furLayers, __classPrivateFieldGet(this, _FighterHolder_furLayers, "f") ?? new WeakMap(), "f");
+        __classPrivateFieldGet(this, _FighterHolder_furLayers, "f").set(head, head.addChild(new Container()));
+    }
+}, _FighterHolder_dressHead = function _FighterHolder_dressHead(head, texture, gender) {
+    // Both p3 timelines share the same skull. Map the brim to (-31, -4)
+    // through (31, -2) before the animated parent rotates or mirrors it.
+    const size = SCALE * __classPrivateFieldGet(this, _FighterHolder_scale, "f");
+    const x = -41;
+    const y = -42;
+    const hat = head.addChild(new Sprite(texture));
+    hat.label = santaHat.name;
+    hat.zIndex = 1;
+    hat.scale.set(size);
+    hat.position.set((x - santaHat.offset.x) * size, (y - santaHat.offset.y) * size);
+    // Enclose every hairstyle in hat units, including spikes outside the SVG.
+    const points = santaHatMask({ minX: -64, minY: -64, maxX: 160, maxY: 160 }, gender);
+    const mask = head.addChild(new Graphics().poly(points).fill(0xffffff));
+    mask.scale.set(size);
+    mask.position.set(x * size, y * size);
+    // A permanent wrapper keeps the clip independent of transient Flash masks.
+    const clipped = head.addChild(new Container());
+    clipped.mask = mask;
+    return clipped;
+}, _FighterHolder_selectPartFrame = function _FighterHolder_selectPartFrame(symbol, value) {
     const count = symbol.frames?.length ?? 0;
     if (!Number.isInteger(value) || value < 0) {
         throw new Error(`Invalid body selector ${value} for ${symbol.name}`);
@@ -1367,11 +1495,11 @@ _a = FighterHolder, _FighterHolder_animationType = new WeakMap(), _FighterHolder
         || (container.filters?.length ?? 0) !== cached.filters.length) {
         container.filters = cached.filters.length ? cached.filters : null;
     }
-}, _FighterHolder_getColoredTexture = function _FighterHolder_getColoredTexture(svg, color) {
+}, _FighterHolder_getColoredTexture = function _FighterHolder_getColoredTexture(svg, color, fur = false) {
     const base = __classPrivateFieldGet(this, _FighterHolder_svgTexturesByLabel, "f").get(svg.name);
     if (!base)
         throw new Error(`Texture ${svg.name} not found`);
-    if (color === '#ffffff' || color === '#FFFFFF')
+    if (!fur && (color === '#ffffff' || color === '#FFFFFF'))
         return base;
     let variants = __classPrivateFieldGet(this, _FighterHolder_coloredTextures, "f").get(svg);
     const cached = variants?.get(color);
@@ -1396,7 +1524,9 @@ _a = FighterHolder, _FighterHolder_animationType = new WeakMap(), _FighterHolder
     }
     const sprite = new Sprite(base);
     sprite.label = svg.name;
-    const filters = createPlacementFilters({ name: svg.name }, color);
+    const filters = fur
+        ? [createFurFilter(color, __classPrivateFieldGet(this, _FighterHolder_animationType, "f") === 'bear')]
+        : createPlacementFilters({ name: svg.name }, color);
     sprite.filters = filters;
     try {
         // Round the empty padding outward: fractional bounds must not crop artwork.

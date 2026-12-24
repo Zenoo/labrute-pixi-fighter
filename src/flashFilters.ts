@@ -2,6 +2,26 @@ import { BlurFilter, ColorMatrixFilter, Filter } from 'pixi.js';
 import type { FramePart } from './common';
 import { createFlashGlowFilter } from './flashGlowFilter';
 
+/** Recolor a single pet body texture while retaining its painted shadows. */
+export function createFurFilter(color: string, bear: boolean): ColorMatrixFilter {
+  const filter = new ColorMatrixFilter();
+  const value = parseInt(color.slice(1), 16);
+  const matrix = filter.matrix;
+  for (let row = 0; row < 3; row++) {
+    const channel = (value >> (16 - row * 8)) & 255;
+    // Bear fur is brown (#764701). Map its red-blue difference to the
+    // selected channel, preserving neutral black claws and white eye details.
+    // The dog's green channel already encodes the shading from white to dark.
+    const weight = bear ? (channel - 1) / (118 - 1) : 0;
+    matrix[row * 5] = weight;
+    matrix[row * 5 + 1] = bear ? 0 : channel / 255;
+    matrix[row * 5 + 2] = bear ? 1 - weight : 0;
+  }
+  filter.matrix = matrix;
+  filter.resolution = 'inherit';
+  return filter;
+}
+
 /** Flash uses additive RGB offsets, including for its named color slots. */
 export function createPlacementFilters(
   placement: FramePart,

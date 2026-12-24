@@ -7,6 +7,7 @@ export interface PlannedPart {
   zIndex: number;
   filterKey?: string;
   coloredSvg?: Svg;
+  furSvg?: Svg;
   mask?: { name: string; transform: FramePart['transform'] };
 }
 
@@ -15,6 +16,12 @@ const plans = new WeakMap<readonly FramePart[], PlannedPart[]>();
 const singleSvgs = new WeakMap<Symbol, Svg | null>();
 const emptyFrame: PlannedPart[] = [];
 const emptyDefinitions = new Map<string, Symbol | Svg>();
+
+// Body placements only. In particular, dog claw effects also have color transforms.
+const furParts = new Set([
+  'Symbol883', 'Symbol885', 'Symbol887', 'Symbol889', 'Symbol891', 'Symbol893', 'Symbol909',
+  'Symbol920', 'Symbol922', 'Symbol924', 'Symbol926', 'Symbol928', 'Symbol930', 'Symbol932', 'Symbol934',
+]);
 
 /** Definitions and frame plans are shared across fighters; generated data is immutable. */
 export function getDefinitions(parts: Symbol['parts']): Map<string, Symbol | Svg> {
@@ -77,6 +84,7 @@ export function getFramePlan(symbol: Symbol, frame: number): PlannedPart[] {
         ? JSON.stringify([part.colorTransform, part.filters]) : undefined,
       coloredSvg: part.colorIdx && !part.filters && definition.type === 'symbol'
         ? singleSvg(definition) : undefined,
+      furSvg: furParts.has(part.name) && definition.type === 'symbol' ? singleSvg(definition) : undefined,
       mask: maskName ? { name: maskName, transform: maskPlacement!.transform } : undefined,
     });
   }

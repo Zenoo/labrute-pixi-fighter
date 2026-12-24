@@ -25,6 +25,10 @@ export interface FighterAppearance {
   model: FighterModel;
   team: 'L' | 'R';
   shield: boolean;
+  /** Attach a Santa hat to the animated head of any fighter model. */
+  santaHat?: boolean;
+  /** Pet coat color (#rrggbb). Takes precedence over colorOffset on fur only. */
+  furColor?: string;
   /** Keys such as p1, p1a, p2; values select timeline frames. */
   parts: Readonly<Record<string, number>>;
   /** Keys such as col0, col1; values are hexadecimal colors. */

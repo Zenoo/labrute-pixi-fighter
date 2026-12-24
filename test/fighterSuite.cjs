@@ -488,6 +488,119 @@ test('male monk keeps all source frames available but loops at the authored jump
   holder.destroy();
 });
 
+test('furColor bakes only pet body textures and reuses them across poses', async () => {
+  for (const [model, body] of [
+    ['dog', [882, 884, 886, 888, 890, 892, 908]],
+    ['bear', [919, 921, 923, 925, 927, 929, 931, 933]],
+  ]) {
+    const app = application();
+    const config = appearance({
+      type: 'pet', model, santaHat: true, furColor: '#32afe0',
+      colorOffset: model === 'dog' ? { r: -82, g: -97, b: -82 } : undefined,
+    });
+    const start = colorBakes.length;
+    const holder = new FighterHolder(app, config, { current: 1 });
+    try {
+      await holder.ready;
+      const poses = [['trapped', 0], ['attack', 1], ['death', 8], ['idle', 0]];
+      for (const [pose, frame] of poses) holder.setAnimation(pose, frame);
+      const bakes = colorBakes.slice(start);
+      assert.deepEqual(bakes.map(({ name }) => name).sort(), body.map((id) => 'Symbol' + id));
+      const [matrix] = bakes[0].matrices;
+      for (const [row, value] of [50, 175, 224].entries()) {
+        const index = row * 5;
+        const result = model === 'bear'
+          ? 118 * matrix[index] + matrix[index + 2]
+          : 255 * matrix[index + 1];
+        assert.equal(Math.round(result), value);
+      }
+      const net = holder.container.getChildByLabel('Symbol512', true);
+      assert.ok(net && !net.filters?.length);
+      assert.ok(!holder.container.filters?.length);
+      assert.ok(!holder.container.getChildByLabel('santaHat', true).filters?.length);
+      const count = colorBakes.length;
+      holder.setColors({ col3: '#abcdef' });
+      for (const [pose, frame] of poses) holder.setAnimation(pose, frame);
+      assert.equal(colorBakes.length, count);
+    } finally { holder.destroy(); }
+  }
+});
+
+test('pet hats follow the head and stay outside fur filters', async () => {
+  for (const [model, label, colorOffset] of [
+    ['dog', 'Symbol893'],
+    ['dog', 'Symbol893', { r: -82, g: -97, b: -82 }],
+    ['bear', 'Symbol934'],
+  ]) {
+    const holder = new FighterHolder(application(), appearance({
+      type: 'pet', model, colorOffset, santaHat: true,
+    }), { current: 1 }, 2);
+    try {
+      await holder.ready;
+      const loaded = loads.length;
+      holder.setAnimation('idle', 0);
+      const head = holder.container.getChildByLabel(label, true);
+      const hat = head.getChildByLabel('santaHat');
+      assert.ok(hat instanceof pixi.Sprite);
+      assert.ok(!head.filters?.length);
+      if (model === 'dog') assert.ok(head.children.some((child) => child.filters?.length));
+      for (const pose of ['run', 'attack', 'hit', 'idle']) {
+        holder.setAnimation(pose, 0);
+        assert.ok(head.visible);
+        assert.equal(head.getChildByLabel('santaHat'), hat);
+      }
+      holder.setAnimation('death', 8);
+      if (model === 'dog') {
+        assert.equal(head.visible, false);
+        const fallen = holder.container.getChildByLabel('Symbol909', true);
+        assert.ok(fallen.visible);
+        assert.ok(fallen.getChildByLabel('santaHat').scale.y < 0);
+      } else {
+        assert.ok(head.visible);
+        assert.ok(hat.scale.x < 0);
+      }
+      assert.equal(loads.length, loaded);
+    } finally { holder.destroy(); }
+  }
+});
+
+test('Santa hat and hair clip follow the pooled head without reloading', async () => {
+  for (const model of ['male', 'female']) {
+    const app = application();
+    // Use a distinct scale so earlier pet tests cannot warm this hat texture.
+    const create = (santaHat) => new FighterHolder(app, appearance({ model, santaHat }), { current: 1 }, 1.375);
+    const plain = create(false);
+    await plain.ready;
+    const before = loads.length;
+    const holder = create(true);
+    await holder.ready;
+    try {
+      holder.setAnimation('idle', 0);
+      assert.equal(plain.container.getChildByLabel('santaHat', true), null);
+      const hat = holder.container.getChildByLabel('santaHat', true);
+      assert.ok(hat instanceof pixi.Sprite);
+      if (model === 'male') assert.equal(loads.length, before + 1);
+      const loaded = loads.length;
+      const head = hat.parent;
+      assert.equal(head.label, model === 'male' ? 'Symbol411' : 'Symbol807');
+      const clip = head.children.find((child) => child.mask);
+      const mask = clip.mask;
+      assert.ok(mask instanceof pixi.Graphics);
+      const hurt = model === 'male' ? 'hit-0' : 'hit';
+      for (const animation of ['run', 'fist', hurt, 'idle']) {
+        holder.setAnimation(animation, 0);
+        assert.equal(head.visible, true);
+        assert.equal(head.getChildByLabel('santaHat'), hat);
+        assert.equal(clip.mask, mask);
+      }
+      assert.equal(loads.length, loaded);
+    } finally {
+      plain.destroy();
+      holder.destroy();
+    }
+  }
+});
+
 test('destroy during loading does not attach a ticker later', async () => {
   let finish;
   pending = new Promise((resolve) => {

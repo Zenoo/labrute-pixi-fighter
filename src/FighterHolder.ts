@@ -28,8 +28,9 @@ import {
   BlurFilter, Container, Filter, Graphics, Matrix, Rectangle, Sprite, Texture,
   Ticker
 } from 'pixi.js';
-import { createPlacementFilters } from './flashFilters';
+import { createFurFilter, createPlacementFilters } from './flashFilters';
 import { prepareSvg } from './prepareSvg';
+import { santaHat, santaHatMask } from './santaHat';
 import { getDefinitions, getFramePlan } from './framePlan';
 import type { PlannedPart } from './framePlan';
 
@@ -365,6 +366,13 @@ const WEAPON_FRAMES: (WeaponName | null)[] = [
 
 const SCALE = 1;
 
+// Brim center and signed scales in each pet head's local coordinates.
+const PET_HATS = new Map([
+  ['Symbol893', { x: 0, y: -5, sx: 0.145, sy: 0.145 }],
+  ['Symbol909', { x: 0, y: 4, sx: 0.145, sy: -0.145 }], // Fallen dog
+  ['Symbol934', { x: 1, y: -7, sx: -0.30, sy: 0.30 }], // Bear faces right
+]);
+
 type SvgLoadEntry = {
   svg: Svg;
   renderScale: number;
@@ -426,6 +434,7 @@ export class FighterHolder {
   idleAnimation: Animation;
 
   readonly #colorOffset: ColorOffset | undefined;
+  readonly #furColor?: string;
 
   // Those can change mid-fight
   animation: Animation = 'arrive';
@@ -495,6 +504,8 @@ export class FighterHolder {
 
   #usedMaskSvgs: Record<string, number> = {};
 
+  #furLayers?: WeakMap<Container, Container>;
+
   #placementFilters = new WeakMap<Container, {
     key: string | undefined; color: string | undefined; filters: Filter[];
   }>();
@@ -535,6 +546,10 @@ export class FighterHolder {
     this.#colors = { ...fighter.colors };
     this.#parts = { ...fighter.parts };
     this.#colorOffset = fighter.colorOffset ? { ...fighter.colorOffset } : undefined;
+    if (fighter.furColor !== undefined && (fighter.model === 'dog' || fighter.model === 'bear')) {
+      if (!/^#[0-9a-f]{6}$/i.test(fighter.furColor)) throw new Error('Expected furColor in #rrggbb format');
+      this.#furColor = fighter.furColor.toLowerCase();
+    }
     this.speed = speed;
 
     // Apply custom scale
@@ -608,8 +623,9 @@ export class FighterHolder {
     this.container.addChild(this.shadow);
 
     const svgsToLoadByName = new Map<string, SvgLoadEntry>();
+    const wearHat = !!fighter.santaHat;
     const svgLoadKey = JSON.stringify([
-      this.#animationType, this.#parts, this.#scale, app.renderer.resolution ?? 1,
+      this.#animationType, this.#parts, this.#scale, app.renderer.resolution ?? 1, wearHat,
     ]);
     const cachedSvgLoadEntries = FighterHolder.#sharedSvgLoadEntries.get(svgLoadKey);
 
@@ -643,6 +659,14 @@ export class FighterHolder {
     }
 
     // Load SVG textures
+    if (wearHat && !cachedSvgLoadEntries) {
+      const pixels = SCALE * this.#scale * (app.renderer.resolution ?? 1);
+      // Peak animated scale is below 0.5 for both pets (1.55 × 0.145 and 1.30 × 0.30).
+      const density = fighter.model === 'dog' || fighter.model === 'bear' ? 0.5 : 1;
+      svgsToLoadByName.set(santaHat.name, {
+        svg: santaHat, renderScale: Math.max(1, Math.ceil(pixels * density)), minimumPixels: pixels,
+      });
+    }
     const svgLoadEntries = cachedSvgLoadEntries ?? [...svgsToLoadByName.values()];
     // Refresh insertion order to retain the 32 most recently used models.
     FighterHolder.#sharedSvgLoadEntries.delete(svgLoadKey);
@@ -806,6 +830,7 @@ export class FighterHolder {
     Object.assign(this.#colors, colors);
 
     const retainedColors = new Set(Object.values(this.#colors));
+    if (this.#furColor) retainedColors.add(this.#furColor);
     for (const [svg, variants] of this.#coloredTextures) {
       for (const [color, entry] of variants) {
         if (!retainedColors.has(color)) {
@@ -1051,6 +1076,47 @@ export class FighterHolder {
     }
   };
 
+  #dressPetHead(head: Container, texture: Texture) {
+    const fit = PET_HATS.get(head.label);
+    if (!fit) return;
+    const size = SCALE * this.#scale;
+    const hat = head.addChild(new Sprite(texture));
+    hat.label = santaHat.name;
+    hat.zIndex = 2;
+    hat.pivot.set(41 + santaHat.offset.x, 38 + santaHat.offset.y);
+    hat.scale.set(fit.sx * size, fit.sy * size);
+    hat.position.set(fit.x * size, fit.y * size);
+
+    if (this.#animationType === 'dog' && !this.#furColor) {
+      // Keep dog and panther color transforms off the red and white artwork.
+      this.#furLayers ??= new WeakMap();
+      this.#furLayers.set(head, head.addChild(new Container()));
+    }
+  }
+
+  #dressHead(head: Container, texture: Texture, gender: 'male' | 'female') {
+    // Both p3 timelines share the same skull. Map the brim to (-31, -4)
+    // through (31, -2) before the animated parent rotates or mirrors it.
+    const size = SCALE * this.#scale;
+    const x = -41;
+    const y = -42;
+    const hat = head.addChild(new Sprite(texture));
+    hat.label = santaHat.name;
+    hat.zIndex = 1;
+    hat.scale.set(size);
+    hat.position.set((x - santaHat.offset.x) * size, (y - santaHat.offset.y) * size);
+
+    // Enclose every hairstyle in hat units, including spikes outside the SVG.
+    const points = santaHatMask({ minX: -64, minY: -64, maxX: 160, maxY: 160 }, gender);
+    const mask = head.addChild(new Graphics().poly(points).fill(0xffffff));
+    mask.scale.set(size);
+    mask.position.set(x * size, y * size);
+    // A permanent wrapper keeps the clip independent of transient Flash masks.
+    const clipped = head.addChild(new Container());
+    clipped.mask = mask;
+    return clipped;
+  }
+
   #acquireContainer = (label: string, parent: Container, index: number) => {
     let poolsByLabel = this.#containerPoolByParent.get(parent);
     if (!poolsByLabel) {
@@ -1072,10 +1138,16 @@ export class FighterHolder {
       container.visible = false;
       containers.push(container);
       this.#allPooledContainers.push(container);
-    }
-
-    if (container.parent !== parent) {
-      parent.addChild(container);
+      // Pools are scoped to a parent, so placement and decoration happen once.
+      const hat = this.#svgTexturesByLabel.get(santaHat.name);
+      if (hat && (label === 'Symbol410' || label === 'Symbol806')) {
+        this.#dressHead(parent, hat, label === 'Symbol410' ? 'male' : 'female').addChild(container);
+      } else {
+        (this.#furLayers?.get(parent) ?? parent).addChild(container);
+        if (hat && (this.#animationType === 'dog' || this.#animationType === 'bear')) {
+          this.#dressPetHead(container, hat);
+        }
+      }
     }
 
     return container;
@@ -1203,10 +1275,10 @@ export class FighterHolder {
     }
   }
 
-  #getColoredTexture(svg: Svg, color: string): Texture {
+  #getColoredTexture(svg: Svg, color: string, fur = false): Texture {
     const base = this.#svgTexturesByLabel.get(svg.name);
     if (!base) throw new Error(`Texture ${svg.name} not found`);
-    if (color === '#ffffff' || color === '#FFFFFF') return base;
+    if (!fur && (color === '#ffffff' || color === '#FFFFFF')) return base;
     let variants = this.#coloredTextures.get(svg);
     const cached = variants?.get(color);
     if (cached) return cached.texture;
@@ -1231,7 +1303,9 @@ export class FighterHolder {
 
     const sprite = new Sprite(base);
     sprite.label = svg.name;
-    const filters = createPlacementFilters({ name: svg.name }, color);
+    const filters = fur
+      ? [createFurFilter(color, this.#animationType === 'bear')]
+      : createPlacementFilters({ name: svg.name }, color);
     sprite.filters = filters;
 
     try {
@@ -1318,13 +1392,15 @@ export class FighterHolder {
       // Color selectors, color transforms, and effects belong to the placement,
       // so two instances of one definition can have different appearances.
       let nextTexture = coloredTexture;
-      if (planned.coloredSvg) {
+      if (planned.furSvg && this.#furColor) {
+        nextTexture = this.#getColoredTexture(planned.furSvg, this.#furColor, true);
+      } else if (planned.coloredSvg) {
         const color = this.#colors[part.colorIdx!.slice(1)];
         if (!color) throw new Error(`Color ${part.colorIdx} not found`);
         nextTexture = this.#getColoredTexture(planned.coloredSvg, color);
         if (child.filters?.length) child.filters = null;
       } else if (part.colorTransform || part.colorIdx || part.filters) {
-        this.#applyPlacementFilters(child, planned);
+        this.#applyPlacementFilters(this.#furLayers?.get(child) ?? child, planned);
       } else if (child.filters?.length) {
         child.filters = null;
       }
@@ -1427,7 +1503,8 @@ export class FighterHolder {
     }
     this.#coloredTextures.clear();
     for (const container of this.#allPooledContainers) {
-      for (const filter of this.#placementFilters.get(container)?.filters ?? []) filter.destroy();
+      const target = this.#furLayers?.get(container) ?? container;
+      for (const filter of this.#placementFilters.get(target)?.filters ?? []) filter.destroy();
     }
 
     // Destroy container and its children

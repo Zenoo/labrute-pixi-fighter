@@ -11,6 +11,8 @@ export interface PlaygroundState {
   animation: Animation;
   weapon: WeaponName | null;
   shield: boolean;
+  santaHat: boolean;
+  furColor?: string;
   parts: Record<string, number>;
   colors: Record<string, string>;
   colorString: string;
@@ -37,6 +39,7 @@ export function defaultState(model: PreviewModel): PlaygroundState {
     animation: 'idle',
     weapon: 'sword',
     shield: false,
+    santaHat: false,
     parts: readBodyString(body),
     colors: readColorString(gender, colorString),
     colorString,
@@ -54,6 +57,8 @@ export function fighterAppearance(state: PlaygroundState): FighterAppearance {
     model,
     team: state.team,
     shield: brute && state.shield,
+    santaHat: state.santaHat,
+    furColor: state.furColor,
     parts: state.parts,
     colors: state.colors,
     width: brute ? 50 : model === 'bear' ? 100 : 58,

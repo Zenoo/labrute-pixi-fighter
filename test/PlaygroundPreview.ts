@@ -90,7 +90,7 @@ export class PlaygroundPreview {
     );
   }
 
-  /** Only model, body, facing, and scale changes need a replacement fighter. */
+  /** Coalesce changes that require a replacement fighter, including the hat. */
   scheduleRebuild(state: PlaygroundState): void {
     this.state = state;
     this.revision++;

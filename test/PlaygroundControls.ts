@@ -38,6 +38,10 @@ export class PlaygroundControls {
     animation: getElement<HTMLSelectElement>('animation'),
     weapon: getElement<HTMLSelectElement>('weapon'),
     shield: getElement<HTMLInputElement>('shield'),
+    santaHat: getElement<HTMLInputElement>('santa-hat'),
+    furColor: getElement<HTMLInputElement>('fur-color'),
+    resetFur: getElement<HTMLButtonElement>('reset-fur'),
+    furControls: getElement<HTMLElement>('fur-controls'),
     speed: getElement<HTMLSelectElement>('speed'),
     grid: getElement<HTMLInputElement>('grid'),
     bodyString: getElement<HTMLInputElement>('body-string'),
@@ -109,7 +113,8 @@ export class PlaygroundControls {
       'change',
       () => {
         const defaults = defaultState(this.fields.model.value as PreviewModel);
-        this.state = { ...this.state, ...defaults, team: this.state.team, scale: this.state.scale };
+        const { team, scale, santaHat } = this.state;
+        this.state = { ...defaults, team, scale, santaHat };
         this.populateForm();
         preview.scheduleRebuild(this.state);
       },
@@ -129,6 +134,27 @@ export class PlaygroundControls {
       'change',
       () => {
         this.state.scale = Number(this.fields.scale.value);
+        preview.scheduleRebuild(this.state);
+      },
+      options,
+    );
+
+    this.fields.furColor.addEventListener('input', () => {
+      this.state.furColor = this.fields.furColor.value;
+      this.fields.resetFur.disabled = false;
+      preview.scheduleRebuild(this.state);
+    }, options);
+
+    this.fields.resetFur.addEventListener('click', () => {
+      this.state.furColor = undefined;
+      this.populateFur();
+      preview.scheduleRebuild(this.state);
+    }, options);
+
+    this.fields.santaHat.addEventListener(
+      'change',
+      () => {
+        this.state.santaHat = this.fields.santaHat.checked;
         preview.scheduleRebuild(this.state);
       },
       options,
@@ -261,9 +287,12 @@ export class PlaygroundControls {
     this.fields.scale.value = String(this.state.scale);
     this.fields.weapon.value = this.state.weapon ?? '';
     this.fields.shield.checked = this.state.shield;
+    this.fields.santaHat.checked = this.state.santaHat;
     this.fields.weapon.disabled = !brute;
     this.fields.shield.disabled = !brute;
     this.appearanceControls.hidden = !brute;
+    this.fields.furControls.hidden = brute;
+    if (!brute) this.populateFur();
 
     this.fields.animation.replaceChildren();
 
@@ -279,6 +308,14 @@ export class PlaygroundControls {
       this.populateBodyFields();
       this.populateColorFields();
     }
+  }
+
+  private populateFur(): void {
+    const defaults = { dog: '#b76b28', panther: '#ad9ead', bear: '#764701' };
+    const model = this.state.model;
+    if (isBrute(model)) return;
+    this.fields.furColor.value = this.state.furColor ?? defaults[model];
+    this.fields.resetFur.disabled = !this.state.furColor;
   }
 
   private populateBodyFields(): void {
