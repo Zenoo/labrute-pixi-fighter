@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [1.1.0](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.23...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* Add santa hat + fur color ([3c3762a](https://github.com/Zenoo/labrute-pixi-fighter/commit/3c3762a13af135831f9abd5cbddb940a17e1afdf))
+
 ## [1.0.23](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.22...v1.0.23) (2026-12-17)
 
 
