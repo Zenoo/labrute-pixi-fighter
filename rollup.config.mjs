@@ -22,7 +22,7 @@ const compile = (declaration) => typescript({
 export default [
   // Bundle the object graph once, preserving references between symbols.
   {
-    input: 'src/symbols/index.ts',
+    input: 'src/symbolData.ts',
     output: { file: 'dist/symbol-data.cjs', format: 'cjs' },
     plugins: [json(), compile(false), {
       name: 'compile-svg-templates',
@@ -48,14 +48,16 @@ export default [
     input: 'src/Symbols.ts',
     external: ['pixi.js'],
     output: [
-      { file: 'dist/Symbols.js', format: 'cjs' },
+      // The dataset exports immutable definitions. Direct references avoid
+      // generating a live-binding getter for every CommonJS symbol export.
+      { file: 'dist/Symbols.js', format: 'cjs', externalLiveBindings: false },
       { file: 'dist/Symbols.mjs', format: 'es' },
     ],
     plugins: [
       {
         name: 'shared-symbol-data',
         resolveId(source) {
-          if (source === './symbols/index') {
+          if (source === './symbols/index' || source === './santaHat') {
             return { id: './symbol-data.cjs', external: true };
           }
         },

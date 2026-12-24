@@ -30,7 +30,7 @@ test('runtime bundles externalize Pixi and the rendering-free dataset', () => {
     const code = fs.readFileSync(path.join(root, 'dist', name), 'utf8');
     assert.ok(Buffer.byteLength(code) < 200_000, `${name} must not inline data or Pixi`);
     assert.match(code, /['"]\.\/symbol-data\.cjs['"]/);
-    assert.doesNotMatch(code, /<svg/);
+    assert.doesNotMatch(code, /<svg|%3Csvg/i, 'Keep raw and compiled SVGs in the shared dataset');
     assert.doesNotMatch(code, /encodeURIComponent|\.matchAll\(|clipPathUnits/,
       'Runtime bundles must not encode or analyze SVG artwork');
     assert.match(code, name.endsWith('.mjs') ? /from 'pixi\.js'/ : /require\('pixi\.js'\)/);
@@ -38,6 +38,7 @@ test('runtime bundles externalize Pixi and the rendering-free dataset', () => {
   }
   const data = fs.readFileSync(path.join(root, 'dist/symbol-data.cjs'), 'utf8');
   assert.match(data, /%3Csvg/);
+  assert.ok(require('../dist/symbol-data.cjs').santaHat.raster.parts.length > 0);
   assert.doesNotMatch(data, /require\(|\bimport\s|pixi\.js/);
 });
 
