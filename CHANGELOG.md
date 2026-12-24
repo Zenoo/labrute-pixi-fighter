@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [1.1.1](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.1.0...v1.1.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* CI failure ([7699230](https://github.com/Zenoo/labrute-pixi-fighter/commit/76992301be7bd0c48b6634a185d29611c9c57192))
+
 ## [1.1.0](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.0.23...v1.1.0) (2026-12-24)
 
 
