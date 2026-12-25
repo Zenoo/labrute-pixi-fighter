@@ -1,6 +1,16 @@
 # Changelog
 
 
+## [1.1.2](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.1.1...v1.1.2) (2026-12-25)
+
+
+### Build System
+
+* **deps-dev:** Bump dotenv from 10.0.0 to 18.0.10 ([#108](https://github.com/Zenoo/labrute-pixi-fighter/issues/108)) ([6d323b1](https://github.com/Zenoo/labrute-pixi-fighter/commit/6d323b1e91c516e5b95394ba234aa145888528c6))
+* **deps-dev:** Bump eslint from 10.16.0 to 10.17.0 ([#109](https://github.com/Zenoo/labrute-pixi-fighter/issues/109)) ([8938bae](https://github.com/Zenoo/labrute-pixi-fighter/commit/8938baea138237e5e411c5af3fa182c3c304a3f5))
+* **deps-dev:** Bump pixi.js from 8.23.0 to 8.24.0 ([#111](https://github.com/Zenoo/labrute-pixi-fighter/issues/111)) ([26491fa](https://github.com/Zenoo/labrute-pixi-fighter/commit/26491fa28b95dca96eb1420f5efc1c8a2774a0b9))
+* **deps-dev:** Bump rollup from 4.70.0 to 4.71.1 ([#110](https://github.com/Zenoo/labrute-pixi-fighter/issues/110)) ([cf7dfbf](https://github.com/Zenoo/labrute-pixi-fighter/commit/cf7dfbf277d7279fbd4341d40e1f4e419a1db4b1))
+
 ## [1.1.1](https://github.com/Zenoo/labrute-pixi-fighter/compare/v1.1.0...v1.1.1) (2026-12-24)
 
 
